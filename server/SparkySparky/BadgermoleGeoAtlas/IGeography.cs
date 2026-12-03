@@ -1,5 +1,4 @@
-﻿using BadgermoleGeoAtlas;
-using NetTopologySuite.Geometries;
+﻿using NetTopologySuite.Geometries;
 using SharpKml.Engine;
 
 namespace BadgermoleGeoAtlas

@@ -6,40 +6,83 @@ using System.Threading.Tasks;
 using System.Threading.Channels;
 using TheThirdEye;
 using MetalAbs.SharedDTOs;
+using BadgermoleGeoAtlas;
+using MetalAbs.SharedMocks;
 
 namespace TheThirdEye.Tests
 {
     public class UpSteamTests
     {
-        private readonly UpSteam upSteam;
+        private readonly UpSteam<XyzGeometry> upSteam;
+        private readonly UpSteam<double[]> doubleUpSteam;
 
         public UpSteamTests()
         {
-            this.upSteam = new UpSteam();
+            //var streamMock = new GeoStreamDataValidator<XyzGeometry>([new XyzGeometry(0, 0)]);
+            //this.upSteam = new UpSteam<XyzGeometry>(streamMock, streamMock);
+
+            var sensorStreamMock = new SensorTelemetryStreamMock();
+            var mockStreamValidator = new MockStreamDataValidator<double[]>(sensorStreamMock.geoStream);
+            this.doubleUpSteam = new UpSteam<double[]>(sensorStreamMock, mockStreamValidator);
         }
 
         [Fact]
-        public void ReadGeoLocationStream_ReturnsArray()
+        public async Task ReadGeoLocationStream_ReturnsArray()
         {
-            Channel<XYZvector[]> channel = Channel.CreateUnbounded<XYZvector[]>();
-            XYZvector[] result = upSteam.ReadGeoLocationStream(channel);
+            Channel<XyzGeometry> channel = Channel.CreateUnbounded<XyzGeometry>();
+            channel.Writer.TryWrite(new XyzGeometry(0, 0));
+            XyzGeometry? result = await upSteam.ReadGeoLocationStream(channel);
             Assert.NotNull(result);
         }
 
         [Fact]
-        public void ProcessGeoLocationStream_DoesNotThrow()
+        public async Task ProcessGeoLocationStream_DoesNotThrow()
         {
-            XYZvector[] geoData = new XYZvector[0];
-            Exception ex = Record.Exception(() => upSteam.ProcessGeoLocationStream(geoData));
-            Assert.Null(ex);
+            XyzGeometry geoData = new XyzGeometry(0, 0);
+            var ex = Record.ExceptionAsync(() => upSteam.ProcessGeoLocationStream(geoData));
+            Assert.Null(await ex);
         }
 
         [Fact]
-        public void ProduceGeoLocationStream_DoesNotThrow()
+        public async Task ProduceGeoLocationStream_DoesNotThrow()
         {
-            Channel<XYZvector[]> channel = Channel.CreateUnbounded<XYZvector[]>();
-            Exception ex = Record.Exception(() => upSteam.ProduceGeoLocationStream(channel));
-            Assert.Null(ex);
+            Channel<XyzGeometry> channel = Channel.CreateUnbounded<XyzGeometry>();
+            var ex = Record.ExceptionAsync(async () => await upSteam.ProduceGeoLocationStream(channel, new XyzGeometry(0, 0)));
+            Assert.Null(await ex);
+        }
+
+        [Fact]
+        public async Task DoubleReadLocationStream_ReturnsArray()
+        {
+            Channel<double[]> channel = Channel.CreateUnbounded<double[]>();
+            channel.Writer.TryWrite(new double[] { 0, 0 });
+            double[]? result = await doubleUpSteam.ReadGeoLocationStream(channel);
+            Assert.NotNull(result);
+        }
+
+        [Fact]
+        public async Task DoubleProcessLocationStream_DoesNotThrow()
+        {
+            double[] geoData = new double[] { 0, 0 };
+            var ex = Record.ExceptionAsync(() => doubleUpSteam.ProcessGeoLocationStream(geoData));
+            Assert.Null(await ex);
+        }
+
+        [Fact]
+        public async Task DoubleProcessLocationStream_ReturnsArray()
+        {
+            double[] geoData = new double[] { 0, 0 };
+            var res = await doubleUpSteam.ProcessGeoLocationStream(geoData);
+            Assert.NotNull(res);
+            Assert.IsType<double[]>(res);
+        }
+
+        [Fact]
+        public async Task DoubleProduceLocationStream_DoesNotThrow()
+        {
+            Channel<double[]> channel = Channel.CreateUnbounded<double[]>();
+            var ex = Record.ExceptionAsync(async () => await doubleUpSteam.ProduceGeoLocationStream(channel, new double[] { 0, 0 }));
+            Assert.Null(await ex);
         }
     }
 }
