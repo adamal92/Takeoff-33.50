@@ -6,8 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Include="SozinComment.md" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="OllamaSharp" Version="5.5.2" />
+		<PackageReference Include="Microsoft.Extensions.AI" Version="10.11.1" />
+		<PackageReference Include="Microsoft.Agents.AI" Version="1.28.0" />
+	</ItemGroup>
 
 </Project>

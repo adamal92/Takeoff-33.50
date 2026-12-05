@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SozinComet", "SozinComet\So
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SozinComet.Tests", "SozinComet.Tests\SozinComet.Tests.csproj", "{69E479F4-47DF-4657-B3E9-8D5C5E7A7872}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SozinComet.Storage.Sqlite", "SozinComet.Storage.Sqlite\SozinComet.Storage.Sqlite.csproj", "{494F0CE8-7FD3-486D-B15A-940E509EFF0A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -181,6 +183,18 @@ Global
 		{69E479F4-47DF-4657-B3E9-8D5C5E7A7872}.Release|x64.Build.0 = Release|Any CPU
 		{69E479F4-47DF-4657-B3E9-8D5C5E7A7872}.Release|x86.ActiveCfg = Release|Any CPU
 		{69E479F4-47DF-4657-B3E9-8D5C5E7A7872}.Release|x86.Build.0 = Release|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Debug|x64.Build.0 = Debug|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Debug|x86.Build.0 = Debug|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Release|x64.ActiveCfg = Release|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Release|x64.Build.0 = Release|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Release|x86.ActiveCfg = Release|Any CPU
+		{494F0CE8-7FD3-486D-B15A-940E509EFF0A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

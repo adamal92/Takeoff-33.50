@@ -1,3 +1,64 @@
-﻿# SozinComment
+﻿# SozinComet
 
-This is a documentation file for the SozinComet project. It contains notes, observations, and feedback related to the development and implementation of the SozinComet system.
+SozinComet is a local agent and simulation project. Its current operator harness is an **offline training/demo simulation** using synthetic telemetry and a local Ollama model. It is not a live missile operator, weapons copilot, or operational control system; it has no connection to real weapons, sensors, targets, or actuation hardware.
+
+## Current purpose and scope
+
+The project explores an agentic assistant workflow in a controlled training scenario: read synthetic telemetry, provide a short natural-language summary, and apply one of three deterministic simulation actions: observe, reset, or abort. Prohibited operational requests are rejected before reaching the model. The language model is used for summaries and suggested safe training actions, not as the safety authority or command executor.
+
+Everything in the harness runs locally. The `OperatorAgentProvider` connects to Ollama, normally at `http://localhost:11434`, using the configured local model. The simulation state is held in process by `InMemoryMissileSimulation`; it is sample data and is not connected to the rest of the application’s sensors or services.
+
+## Main components
+
+- **`IOperatorAgentProvider` / `OperatorAgentProvider`** — common agent interface and Ollama-backed local model provider. Provider conversations keep in-memory history per operator and conversation ID.
+- **`IMissileOperatorAgentHarness` / `MissileOperatorAgentHarness`** — orchestrates request validation, safety-policy check, telemetry retrieval, prompt creation, local model response, and simulation-only action.
+- **`IMissileSimulation` / `InMemoryMissileSimulation`** — deterministic in-memory telemetry and `Observe`, `Reset`, and `Abort` state transitions.
+- **`IMissileOperatorSafetyPolicy` / `MissileOperatorSafetyPolicy`** — model-independent pre-check that rejects configured operational terms and selects only a supported simulation command.
+- **`IMissileOperatorPromptBuilder` / `MissileOperatorPromptBuilder`** — supplies synthetic telemetry and constrained response instructions to the model.
+- **Request/result models** — `MissileOperatorRequest`, `MissileOperatorResult`, `MissileTelemetrySnapshot`, and command/decision enums define the harness boundary.
+- **`IChunkVectorStore`** — a separate persistence abstraction for vector chunks, implemented in the `SozinComet.Storage.Sqlite` project. It is not currently wired into the missile operator harness.
+
+## Local configuration
+
+`OperatorAgentProvider` reads configuration in this order:
+
+| Setting | Environment variables | Default |
+| --- | --- | --- |
+| Ollama endpoint | `OLLAMA_ENDPOINT`, then legacy `LLM_ENDPOINT` | `http://localhost:11434` |
+| Model name | `OLLAMA_MODEL`, then legacy `DEPLOYMENT_NAME` | `qwen2.5:1.5b` |
+
+The selected model must already be installed in Ollama. For example, `ollama pull qwen2.5:1.5b` requires network access if the model is not already present; after installation, inference can run offline. No cloud model service is required by this project.
+
+## Tests
+
+The xUnit project `SozinComet.Tests` includes deterministic unit tests for provider setup/input validation and harness behavior, including safe observe/reset/abort handling, rejection of prohibited instructions before model use, and plain-text fallback for invalid model JSON.
+
+Ollama integration tests are opt-in through `OLLAMA_RUN_INTEGRATION_TESTS=true`. They check the local Ollama API/model and exercise a real response from the configured model. These tests require Ollama and the model to be installed and running locally; ordinary unit tests do not require Ollama or network access.
+
+From the repository root, run the unit tests:
+
+```powershell
+dotnet test server\SparkySparky\SozinComet.Tests\SozinComet.Tests.csproj
+```
+
+Run the missile-harness Ollama integration test:
+
+```powershell
+$env:OLLAMA_RUN_INTEGRATION_TESTS = 'true'
+$env:OLLAMA_ENDPOINT = 'http://localhost:11434'
+$env:OLLAMA_MODEL = 'qwen2.5:1.5b'
+dotnet test server\SparkySparky\SozinComet.Tests\SozinComet.Tests.csproj --filter FullyQualifiedName~MissileOperatorHarnessTests.OllamaIntegration
+```
+
+## Project dependencies
+
+The `SozinComet` library targets .NET 8 and uses OllamaSharp, Microsoft.Extensions.AI, and Microsoft.Agents.AI. The separate `SozinComet.Storage.Sqlite` library provides SQLite-backed vector storage; it is not needed to run the current in-memory operator harness.
+
+## Related documentation
+
+- [Missile operator harness specification and test instructions](../../../docs/missile-operator-harness.md)
+- [Local Ollama operator-agent provider](../../../docs/operator-agent.md)
+- [SozinComet SQLite vector store](../SozinComet.Storage.Sqlite/README.md)
+- [Repository architecture](../../../docs/architecture.md)
+- [Development guide](../../../docs/development.md)
+- [Repository overview](../../../README.md)
