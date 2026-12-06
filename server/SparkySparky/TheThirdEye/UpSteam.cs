@@ -26,11 +26,11 @@ namespace TheThirdEye
 
         protected readonly TimeSpan retryDelay = TimeSpan.FromSeconds(1);
 
-        protected readonly IStreamHandlerService<T> geoLocationService;
+        protected readonly IStreamHandlerService<T, Stream> geoLocationService;
 
-        protected readonly IStreamDataValidator<T> geoValidator;
+        protected readonly IStreamDataValidator<T, Stream> geoValidator;
 
-        public UpSteam(IStreamHandlerService<T> geoLocationService, IStreamDataValidator<T> geoValidator)
+        public UpSteam(IStreamHandlerService<T, Stream> geoLocationService, IStreamDataValidator<T, Stream> geoValidator)
         {
             this.geoLocationService = geoLocationService;
             this.channel = Channel.CreateUnbounded<T>();
@@ -39,8 +39,8 @@ namespace TheThirdEye
         }
 
         public UpSteam(
-            IStreamHandlerService<T> geoLocationService,
-            IStreamDataValidator<T> geoValidator,
+            IStreamHandlerService<T, Stream> geoLocationService,
+            IStreamDataValidator<T, Stream> geoValidator,
             Channel<T> channel,
             CancellationToken cancellationToken
             )
@@ -53,7 +53,7 @@ namespace TheThirdEye
 
         public async Task<T?> ProcessGeoLocationStream(T geoData)
         {
-            IObservable<T> validatedStream = this.geoLocationService.geoStreamObservable
+            IObservable<T> validatedStream = this.geoLocationService.GeoStreamObservable
                 .Where(geo => this.geoValidator.IsValid(geo))
                 .Select(geo => geo);
 

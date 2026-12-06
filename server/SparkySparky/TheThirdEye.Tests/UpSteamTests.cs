@@ -8,6 +8,7 @@ using TheThirdEye;
 using MetalAbs.SharedDTOs;
 using BadgermoleGeoAtlas;
 using MetalAbs.SharedMocks;
+using MetalAbs.SharedServices;
 
 namespace TheThirdEye.Tests
 {
@@ -21,8 +22,8 @@ namespace TheThirdEye.Tests
             //var streamMock = new GeoStreamDataValidator<XyzGeometry>([new XyzGeometry(0, 0)]);
             //this.upSteam = new UpSteam<XyzGeometry>(streamMock, streamMock);
 
-            var sensorStreamMock = new SensorTelemetryStreamMock();
-            var mockStreamValidator = new MockStreamDataValidator<double[]>(sensorStreamMock.geoStream);
+            IStreamHandlerService<double[], StreamMock> sensorStreamMock = new SensorTelemetryStreamMock();
+            var mockStreamValidator = new MockStreamDataValidator<double[]>(sensorStreamMock.GeoStreamEnumerator);
             this.doubleUpSteam = new UpSteam<double[]>(sensorStreamMock, mockStreamValidator);
         }
 
