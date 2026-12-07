@@ -15,6 +15,7 @@ This page is the central index for maintained documentation in Takeoff-33.50. Wh
 - [SozinComet project notes](../server/SparkySparky/SozinComet/SozinComment.md) — current project scope, components, Ollama configuration, and tests.
 - [Missile operator harness specification](missile-operator-harness.md) — offline synthetic training harness, interfaces, safety boundary, and test instructions.
 - [Operator agent provider specification](operator-agent.md) — local Ollama provider settings, behavior, and integration tests.
+- [SozinComet agentic team API plan](agentic-team-api.md) — planned local-only runtime contract, SparkySparky application boundary, abstractions, invariants, and test coverage.
 - [SQLite vector store README](../server/SparkySparky/SozinComet.Storage.Sqlite/README.md) — vector persistence setup and usage.
 
 ## Design references
