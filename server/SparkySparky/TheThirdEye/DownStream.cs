@@ -143,3 +143,17 @@ namespace TheThirdEye
 
 //var worker = new Thread(producer.Produce);
 //worker.Start();
+
+//public async Task ProcessAsync()
+//{
+//    cancellationToken.ThrowIfCancellationRequested();
+
+//    await SomeOperationAsync(cancellationToken);
+//}
+
+//using var cts = new CancellationTokenSource();
+
+//downStream.SetCancelationToken(cts.Token);
+
+//// Later, when you want to stop the operation:
+//cts.Cancel();

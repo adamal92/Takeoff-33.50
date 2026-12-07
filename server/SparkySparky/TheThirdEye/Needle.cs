@@ -3,8 +3,30 @@ using System.Diagnostics;
 
 namespace TheThirdEye
 {
-    public class Needle
+    public class Needle<TData, TStream> where TStream : Stream
     {
+        public IDownStream<TData, TStream> DownStream { get; }
+        public IUpSteam<TData> UpStream { get; }
+        protected CancellationToken CancellationToken { get; private set; }
+
+        public Needle() {
+            this.DownStream = null!;
+            this.UpStream = null!;
+            this.CancellationToken = CancellationToken.None;
+        }
+
+        public Needle(IDownStream<TData, TStream> downStream, IUpSteam<TData> upSteam, CancellationToken cancellationToken)
+        {
+            this.DownStream = downStream;
+            this.UpStream = upSteam;
+            this.SetCancellationToken(cancellationToken);
+        }
+
+        public void SetCancellationToken(CancellationToken cancellationToken)
+        {
+            this.CancellationToken = cancellationToken;
+            this.DownStream.SetCancelationToken(cancellationToken);
+        }
 
         public void CurrentProccess()
         {
@@ -58,4 +80,6 @@ namespace TheThirdEye
             // process.WaitForExit();
         }
     }
+
+    public sealed class Needle : Needle<double[], Stream> { }
 }
