@@ -1,7 +1,10 @@
-﻿namespace SparkySparky.Services
+﻿using SparkySparky.Models;
+
+namespace SparkySparky.Services;
+
+public interface INeedleService
 {
-    public interface INeedleService
-    {
-        public void InitializeNeedle();
-    }
+    IAsyncEnumerable<GeographicalTelemetry> ProcessAsync(
+        IAsyncEnumerable<GeographicalTelemetry> telemetry,
+        CancellationToken cancellationToken = default);
 }

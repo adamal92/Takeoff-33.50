@@ -146,6 +146,40 @@ DELETE /api/objects/{id}
 Returns `204 No Content` when deleted, or `404 Not Found` when the ID is invalid
 or does not exist.
 
+## Geographical telemetry streams
+
+### Process a telemetry batch
+
+```http
+POST /third-eye/telemetry
+Content-Type: application/json
+```
+
+The API validates each item and sends the batch through TheThirdEye's bounded,
+multithreaded worker pipeline. Results retain input order and are returned
+without persistence:
+
+```json
+{
+  "items": [
+    {
+      "sourceId": "sensor-1",
+      "latitude": 32.0853,
+      "longitude": 34.7818,
+      "altitudeMeters": 35.0,
+      "observedAt": "2026-12-07T08:00:00Z"
+    }
+  ]
+}
+```
+
+`sourceId` is required (1-128 characters), latitude must be between -90 and 90,
+longitude between -180 and 180, numeric values must be finite, and `observedAt`
+must be specified. Requests contain 1-10,000 items. Invalid data returns
+`400 Bad Request`; valid batches return `200 OK` with the processed items in
+input order. The service interface also accepts `IAsyncEnumerable` directly for
+stream sources that do not originate as an HTTP batch.
+
 ## Health
 
 | Method | Path | Purpose | Success |

@@ -3,10 +3,12 @@ using SparkySparky.DTOs;
 using SparkySparky.Models;
 using MongoDB.Driver;
 using MetalLimb;
+using TheThirdEye;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.Configure<NeedleOptions>(builder.Configuration.GetSection("Needle"));
 
 var mongoConnectionString = builder.Configuration["MongoDb:ConnectionString"]
     ?? throw new InvalidOperationException(

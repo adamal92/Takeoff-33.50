@@ -107,6 +107,8 @@ hierarchy separators:
 | `MongoDb:DatabaseName` / `MongoDb__DatabaseName` | `map-app` in base settings; `combustion` in `Local` settings | Database name. |
 | `MongoDb:PolygonsCollectionName` / `MongoDb__PolygonsCollectionName` | `polygons` | Polygon collection. |
 | `MongoDb:ObjectsCollectionName` / `MongoDb__ObjectsCollectionName` | `objects` | Point-object collection. |
+| `Needle:WorkerCount` / `Needle__WorkerCount` | `max(1, Environment.ProcessorCount)` | Concurrent telemetry processors. |
+| `Needle:BufferCapacity` / `Needle__BufferCapacity` | `256` | Bounded queue capacity for telemetry items and results. |
 
 The Compose file maps `MONGODB_CONNECTION_STRING` into the API's
 `MongoDb__ConnectionString` setting.
@@ -126,10 +128,9 @@ Run the backend test suite from the repository root:
 dotnet test server/SparkySparky/SparkySparky.sln
 ```
 
-Server HTTP integration tests host the real API and use a temporary MongoDB
-instance with Mongo2Go. They cover the REST contract, validation, shared Mongo
-client registration, and polygon/object persistence without using the
-development database.
+Server HTTP integration tests host the real API. The polygon/object tests use a
+temporary MongoDB instance with Mongo2Go; the Needle pipeline unit tests and
+telemetry API integration tests run locally without MongoDB or network access.
 
 The client-to-server integration test uses the real client API module and
 requires a running API connected to MongoDB. Run the full-stack test locally
