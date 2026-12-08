@@ -19,6 +19,16 @@ This page is the central index for maintained documentation in Takeoff-33.50. Wh
 - [SozinComet agentic team API plan](agentic-team-api.md) — planned local-only runtime contract, SparkySparky application boundary, abstractions, invariants, and test coverage.
 - [SQLite vector store README](../server/SparkySparky/SozinComet.Storage.Sqlite/README.md) — vector persistence setup and usage.
 
+## Product and domain specifications
+
+- [Blue Flame specification](planning/product%20vision/blue-flame.spec.md) — featured missile implementations and planned missile details.
+- [Air Combat domain](planning/buisness%20domain/Air%20Combat.md) — air-combat domain hierarchy for aircraft and unmanned systems.
+- [Rockets catalog](planning/buisness%20domain/rockets.md) — IAI rocket and loitering-munition catalog with links to detailed specs.
+- [Gabriel missile spec](planning/buisness%20domain/missiles-spec-details/gabriel-spec.md) — Gabriel missile specification details.
+- [Green Dragon missile spec](planning/buisness%20domain/missiles-spec-details/green-dragon-spec.md) — Green Dragon missile specification details.
+- [Harop missile spec](planning/buisness%20domain/missiles-spec-details/harop-spec.md) — Harop missile specification details.
+- [Nimrod missile spec](planning/buisness%20domain/missiles-spec-details/nimrod-spec.md) — Nimrod missile specification details.
+
 ## Design references
 
 - [SOLID brief](SOLID%20brief.md) — concise SOLID design-principle reference.

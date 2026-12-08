@@ -1,6 +1,8 @@
 
 # Dev Templates
 
+> add all missing spec files to the index
+
 > add product vision, design, and technical implementation planning sections to the documentation specs.
 
 > implement the plan for [] from file [] according to the specified strategy.
