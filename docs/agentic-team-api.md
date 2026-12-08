@@ -7,8 +7,8 @@ agentic team service hosted by the ASP.NET Core `SparkySparky` project (called
 “SparkySarky” in the request). The initial implementation of this design is
 now present; this document remains its design and behavioral contract.
 
-“API” here means a typed .NET service contract, not an HTTP API. The future
-SparkySparky application service will call the SozinComet contract. A public
+“API” here means a typed .NET service contract, not an HTTP API. The
+SparkySparky application service calls the SozinComet contract. A public
 controller/route, persistence, distributed execution, and browser integration
 are out of scope until separately requested.
 
@@ -17,7 +17,120 @@ real-world actuation, live sensor/target access, or ability to execute commands.
 It must not widen or bypass the existing synthetic-only boundary of the
 SozinComet simulation harness.
 
-## Proposed dependency direction
+## Product vision
+
+Give SparkySparky an internal, typed service boundary for asking a small team
+of specialized local agents to collaborate on bounded text tasks. The service
+should be usable without cloud credentials or connectivity, return an
+attributable result to its caller, and fail visibly when local inference cannot
+complete.
+
+### Intended users and value
+
+- **SparkySparky service developers** need a stable contract that hides model
+  SDK details and can be tested without running a model.
+- **Local operators/developers** need to run the same workflow with a
+  pre-installed Ollama model and synthetic or otherwise non-sensitive text.
+- **Maintainers** need clear role-by-role contributions, request correlation,
+  explicit limits, and deterministic tests for application behavior.
+
+### Product principles
+
+1. **Local-first:** inference is restricted to a loopback Ollama endpoint;
+   there is no remote fallback or automatic model download.
+2. **Bounded and attributable:** configured roles run in a fixed order, each
+   contribution is identified, and completion means all required roles ran.
+3. **Host/provider separation:** SparkySparky consumes a SozinComet contract
+   and does not depend on Ollama or agent-framework types.
+4. **No side effects:** this service returns text only and has no tools,
+   command execution, live sensor access, or actuation.
+5. **Explicit failure:** cancellation, validation failures, empty output, and
+   local-provider errors are not disguised as successful responses.
+
+Success means the agentic-team tests run without Ollama, MongoDB, Docker, or
+network access; a host service can consume the SozinComet interface through
+dependency injection; and the opt-in Ollama test uses only an already-running
+local model.
+
+## Product design
+
+### User-to-result flow
+
+```mermaid
+sequenceDiagram
+    participant Caller as SparkySparky caller
+    participant Service as AgenticTeamService
+    participant Runtime as IAgenticTeamRuntime
+    participant Policy as AgenticTeamPolicy
+    participant Executor as OllamaAgentExecutor
+    participant Model as Local Ollama
+
+    Caller->>Service: trusted caller ID + bounded request
+    Service->>Runtime: AgentTeamRequest
+    Runtime->>Policy: validate request and configured limits
+    loop Fixed ordered roles
+        Runtime->>Executor: role prompt + scoped conversation identity
+        Executor->>Model: local chat completion
+        Model-->>Executor: plain-text response
+        Executor-->>Runtime: role response
+    end
+    Runtime-->>Service: correlated result + ordered contributions
+    Service-->>Caller: host response DTO
+```
+
+The current role sequence is configured at startup (`planner`, `reviewer`,
+`synthesizer`). Each role receives its own trusted system instructions plus a
+JSON-encoded objective and prior contributions treated as untrusted text data.
+The final role's non-empty response is the result's final response. This is a
+sequential workflow; role parallelism, retries, tools, and persistence are not
+part of the initial product.
+
+### Interaction contract
+
+- The application boundary supplies a trusted `CallerId`; it is not part of a
+  public request DTO. The service caller supplies `RequestId` and
+  `ConversationId` for correlation and local conversation scoping.
+- The runtime validates identifiers, objective size, configured roles, and
+  outputs before returning a completed result.
+- Results echo request and conversation identifiers and preserve contribution
+  order. The host service maps these to its own DTOs.
+- Cancellation propagates as `OperationCanceledException`. Provider errors
+  remain errors; incomplete work is not returned as completed.
+- The executor keeps role-specific history in memory, keyed by caller,
+  conversation, and role, and trims it to the most recent 20 turns. The
+  runtime itself retains no per-request state.
+- No HTTP controller is currently registered. Any later route requires a
+  separate authentication, request/response, and status-code design; the
+  existing host has no authentication layer.
+
+## Technical implementation planning
+
+The initial implementation is complete. This section records its component
+plan and the follow-on work required before expanding the product boundary.
+
+| Phase | Deliverable | State / verification |
+| --- | --- | --- |
+| Core contract | Immutable request/result/role models, policy, prompt builder, sequential runtime, cancellation and output limits. | Implemented; covered by offline SozinComet unit tests. |
+| Local inference | Ollama executor, environment-based endpoint/model selection, loopback-only validation, bounded role history. | Implemented; the opt-in integration test checks the local API/model and runs a synthetic task. |
+| Host integration | SparkySparky DTOs, `IAgenticTeamService`, mapping, DI registration, SozinComet project reference. | Implemented; `WebApplicationFactory<Program>` test replaces the runtime with a fake. |
+| Default verification | Deterministic unit and host tests, without a model or external service. | Implemented and run with the test commands below. |
+| Public HTTP exposure | Controller, authentication/authorization, HTTP contract, status mapping, rate/size limits. | Not implemented; requires a separate product decision and design. |
+
+### Follow-on technical decisions
+
+- Before adding a public route, define authenticated caller identity and ensure
+  the trusted `CallerId` cannot be supplied or overridden by a request body.
+- If the service becomes a long-running or multi-user host, add an explicit
+  total conversation-count/expiry policy. The current executor limits turns
+  per conversation but retains conversation entries in process memory.
+- Keep any future persistence, streaming, retries, parallel execution, and
+  tools behind separately reviewed contracts. Do not silently add them to the
+  current text-only runtime.
+- The Ollama model must be installed locally before opt-in integration tests
+  or inference can run; package restore/model installation are setup tasks,
+  not runtime behavior.
+
+## Dependency direction
 
 ```mermaid
 flowchart LR
@@ -47,7 +160,7 @@ flowchart LR
 - Do not connect this runtime to `IMissileSimulation`, maps, sensors, or
   actuation. The existing operator harness remains its own isolated feature.
 
-## Proposed contract and abstractions
+## Contract and abstractions
 
 The core contracts and models below are implemented in the existing
 `SozinComet.Services` and
@@ -69,7 +182,7 @@ public interface IAgenticTeamRuntime
 }
 ```
 
-`AgentTeamRequest` should be an immutable record containing:
+`AgentTeamRequest` is an immutable record containing:
 
 - `RequestId`: caller-supplied correlation identifier.
 - `CallerId`: trusted caller scope used for conversation isolation; it must be
@@ -82,7 +195,7 @@ public interface IAgenticTeamRuntime
   not add arbitrary tool, URL, model, prompt-template, or endpoint controls to
   the caller-facing request.
 
-`AgentTeamResult` should be an immutable record containing:
+`AgentTeamResult` is an immutable record containing:
 
 - `RequestId` and `ConversationId`, copied from the request.
 - A terminal status (initially `Completed`; add other returned statuses only
@@ -99,8 +212,8 @@ Never turn a failed or empty run into a success-shaped answer.
 
 ### Runtime collaborators
 
-Keep the first implementation small. Add a collaborator only where it gives a
-test seam or isolates a real responsibility:
+Keep the implementation small. Each collaborator provides a test seam or
+isolates a distinct responsibility:
 
 | Abstraction | Responsibility |
 | --- | --- |
@@ -110,7 +223,7 @@ test seam or isolates a real responsibility:
 | `IAgenticTeamPolicy` / `AgenticTeamPolicy` | Deterministic validation and local/non-operational constraints, independent of model output. |
 | `AgentRole` and `AgentTeamOptions` | Immutable role configuration and bounded limits, validated once at startup. |
 
-Prefer a simple sequential coordinator in the initial version. Parallel role
+Prefer the simple sequential coordinator. Parallel role
 execution, retries, persistence, memory stores, and generalized plugin/tool
 systems are not prerequisites for this API and should not be added without
 separate requirements.
@@ -157,14 +270,14 @@ trusted `CallerId` from its caller context.
 
 ### SparkySparky application boundary
 
-`IAgenticTeamService` / `AgenticTeamService` belongs in
-`SparkySparky.Services`. It should accept a SparkySparky request DTO, perform
-host-level validation/authorization if those are added, map to
-`AgentTeamRequest`, call `IAgenticTeamRuntime.RunAsync`, then map the response
-to a host DTO. It should not duplicate team orchestration or local-model
+`IAgenticTeamService` / `AgenticTeamService` is in
+`SparkySparky.Services`. It accepts a SparkySparky request DTO, performs
+host-level validation/authorization if those are added, maps to
+`AgentTeamRequest`, calls `IAgenticTeamRuntime.RunAsync`, then maps the response
+to a host DTO. It does not duplicate team orchestration or local-model
 configuration.
 
-Do not add an HTTP controller in this phase. If a route is later approved,
+No HTTP controller is currently registered. If a route is later approved,
 define its DTO and status-code contract separately and test it through
 `WebApplicationFactory<Program>` with the runtime replaced by a deterministic
 fake.
@@ -275,7 +388,6 @@ server/SparkySparky/SozinComet/
 server/SparkySparky/SparkySparky/
   DTOs/
     RunAgenticTeamRequest.cs
-    AgenticTeamResponse.cs
   Services/
     IAgenticTeamService.cs
     AgenticTeamService.cs

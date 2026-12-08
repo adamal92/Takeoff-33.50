@@ -8,6 +8,30 @@ The project explores an agentic assistant workflow in a controlled training scen
 
 Everything in the harness runs locally. The `OperatorAgentProvider` connects to Ollama, normally at `http://localhost:11434`, using the configured local model. The simulation state is held in process by `InMemoryMissileSimulation`; it is sample data and is not connected to the rest of the application’s sensors or services.
 
+## Agentic team product vision
+
+Provide SparkySparky with a stable in-process API for bounded text tasks that
+benefit from a small, attributable team of local agents. Keep ordinary tests
+offline and keep model selection, connectivity, and failures explicit.
+
+## Agentic team design
+
+The SparkySparky application service calls SozinComet's
+`IAgenticTeamRuntime`. The runtime runs the configured planner, reviewer, and
+synthesizer roles sequentially through a loopback-only Ollama adapter and
+returns ordered contributions with request correlation. The API has no public
+HTTP route, tools, command execution, or connection to the simulation harness.
+
+## Technical implementation planning
+
+The initial contract, local adapter, host DI wiring, deterministic unit tests,
+and host integration test are implemented. The Ollama model integration test
+is opt-in. Before considering a public route or persistent multi-user
+deployment, plan authentication and caller identity, HTTP semantics, and
+conversation-expiry limits. See the [agentic team API specification](../../../docs/agentic-team-api.md)
+for the complete vision, design flow, contracts, implementation status, and
+verification plan.
+
 ## Main components
 
 - **`IOperatorAgentProvider` / `OperatorAgentProvider`** — common agent interface and Ollama-backed local model provider. Provider conversations keep in-memory history per operator and conversation ID.
