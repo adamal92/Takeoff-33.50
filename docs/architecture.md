@@ -35,6 +35,8 @@ controls or update API functions yet.
 
 ## Server
 
+- [SparkySparky Server Architecture](./planning/architecture%20designs/sparkysparky-architecture.md) — an overview of the solutions' design.
+
 The API is organized around controllers, services, and MongoDB-backed entities:
 
 1. Controllers in `Controllers/` implement REST endpoints and validate incoming

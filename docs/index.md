@@ -5,6 +5,7 @@ This page is the central index for maintained documentation in Takeoff-33.50. Wh
 ## Project overview
 
 - [Main README](../README.md) — project purpose, features, quick start, and technology overview.
+- [Product Vision](./planning/product%20vision/vision.md) — aim of the project and its' main purpose.
 - [Architecture and data flow](architecture.md) — application boundaries, client/server flow, geospatial data, and persistence.
 - [Development guide](development.md) — prerequisites, local setup, configuration, tests, and troubleshooting.
 - [HTTP API reference](api.md) — API endpoints and request/response contracts.
