@@ -62,6 +62,8 @@ camel-casing.
 
 ## Data flow
 
+- [SparkySparky MongoDB Flow](./planning/architecture%20designs/sparkysparky-mongodb-flow.md) — describes how the SparkySparky ASP.NET Core API accesses MongoDB.
+
 1. A user selects a drawing/placement tool and interacts with the map.
 2. Client state retains the draft until the user saves or discards it.
 3. The client sends a JSON request to `/api/polygons` or `/api/objects`.
