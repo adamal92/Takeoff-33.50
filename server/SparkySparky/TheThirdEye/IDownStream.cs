@@ -14,25 +14,25 @@ namespace TheThirdEye
     /// Specifies the contract for downstream operations related to geolocation data streams.
     /// Provides operations for retrieving and preparing geolocation data streams for processing.
     /// </summary>
-    public interface IDownStream
+    public interface IDownStream<TData, TStream> where TStream : Stream
     {
         /// <summary>
         /// Gets the geolocation stream.
         /// </summary>
         /// <returns>A stream mock containing geolocation data.</returns>
-        public StreamMock GetGeoLocationStream();
+        public TStream GetGeoLocationStream();
 
         /// <summary>
         /// Chunks the geolocation stream into smaller segments for processing.
         /// </summary>
-        /// <returns>A stream mocks array containing chunked geolocation data.</returns>
-        public StreamMock[] ChunkGeoLocationStream();
+        /// <returns>Streams containing chunks of the geolocation data.</returns>
+        public Stream[] ChunkGeoLocationStream();
 
         /// <summary>
         /// Splits the geolocation stream to a channel for concurrent processing.
         /// </summary>
         /// <returns>A channel containing geolocation data.</returns>
-        public Channel<XYZvector[]> SplitGeoLocationStream();
+        public Channel<TData[]> SplitGeoLocationStream();
 
         /// <summary>
         /// Stops the geolocation stream processing and releases any associated resources.

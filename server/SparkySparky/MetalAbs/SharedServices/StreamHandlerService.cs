@@ -1,15 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO.Pipelines;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace MetalAbs.SharedServices
 {
-    public abstract class StreamHandlerService<T> : IStreamHandlerService<T>
+    public abstract class StreamHandlerService<T> : IStreamHandlerService<T, Stream>
     {
-        public IAsyncEnumerable<T> geoStream => throw new NotImplementedException();
+        public abstract IObservable<T> GeoStreamObservable { get; }
 
-        public IObservable<T> geoStreamObservable => throw new NotImplementedException();
+        public abstract Stream Stream { get; }
+
+        public abstract IAsyncEnumerable<T> GeoStreamEnumerator { get; }
+
+        public abstract PipeReader GeoStreamReader();
     }
 }

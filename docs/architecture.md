@@ -35,6 +35,8 @@ controls or update API functions yet.
 
 ## Server
 
+- [SparkySparky Server Architecture](./planning/architecture%20designs/sparkysparky-architecture.md) — an overview of the solutions' design.
+
 The API is organized around controllers, services, and MongoDB-backed entities:
 
 1. Controllers in `Controllers/` implement REST endpoints and validate incoming
@@ -48,12 +50,19 @@ The API is organized around controllers, services, and MongoDB-backed entities:
 5. On service initialization, the API creates a 2dsphere index on each
    collection's `Geometry` field.
 
+The internal `AgenticTeamService` delegates text-only team runs to the
+`IAgenticTeamRuntime` contract in SozinComet. Its Ollama adapter is restricted
+to a local loopback endpoint. No HTTP controller or public route is currently
+registered for this service.
+
 The API uses ASP.NET Core's JSON defaults for HTTP payloads and the MongoDB
 driver for persistence. MongoDB collection data uses lowercase GeoJSON members
 `type` and `coordinates`; API JSON uses the ASP.NET Core configured
 camel-casing.
 
 ## Data flow
+
+- [SparkySparky MongoDB Flow](./planning/architecture%20designs/sparkysparky-mongodb-flow.md) — describes how the SparkySparky ASP.NET Core API accesses MongoDB.
 
 1. A user selects a drawing/placement tool and interacts with the map.
 2. Client state retains the draft until the user saves or discards it.

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace MetalAbs.SharedServices
 {
-    public interface IStreamDataValidator<T> : IStreamHandlerService<T>
+    public interface IStreamDataValidator<T, UStream> : IStreamHandlerService<T, UStream> where UStream : Stream
     {
         /// <summary>
         /// Validates the provided data.

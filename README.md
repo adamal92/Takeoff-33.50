@@ -83,6 +83,8 @@ for configuration and troubleshooting.
 
 ## Documentation
 
+See the [documentation index](docs/index.md) for all maintained project documentation.
+
 - [Architecture and data flow](docs/architecture.md)
 - [HTTP API reference](docs/api.md)
 - [Development, configuration, and tests](docs/development.md)
