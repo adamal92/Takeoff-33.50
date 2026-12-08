@@ -4,6 +4,8 @@ using SparkySparky.Models;
 using MongoDB.Driver;
 using MetalLimb;
 using TheThirdEye;
+using SozinComet.Models;
+using SozinComet.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +42,12 @@ builder.Services.AddSingleton<IMapObjectService, MapObjectService>();
 builder.Services.AddSingleton<INeedleService, NeedleService>();
 builder.Services.AddSingleton<IFullMetalFingerMock, FullMetalFingerMock>();
 builder.Services.AddSingleton<IMetalLimbService, MetalLimbService>();
+builder.Services.AddSingleton(AgentTeamOptions.CreateDefault());
+builder.Services.AddSingleton<IAgenticTeamPolicy, AgenticTeamPolicy>();
+builder.Services.AddSingleton<IAgenticTeamPromptBuilder, AgenticTeamPromptBuilder>();
+builder.Services.AddSingleton<ILocalAgentExecutor, OllamaAgentExecutor>();
+builder.Services.AddSingleton<IAgenticTeamRuntime, AgenticTeamRuntime>();
+builder.Services.AddScoped<IAgenticTeamService, AgenticTeamService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

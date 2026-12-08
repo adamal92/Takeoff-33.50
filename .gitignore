@@ -433,3 +433,6 @@ FodyWeavers.xsd
 # some of my own stuff
 temp/
 *Takeoff*.txt
+## sensitive domain knowledge files
+docs/planning/buisness domain/
+docs/planning/product vision/blue-flame.spec.md
