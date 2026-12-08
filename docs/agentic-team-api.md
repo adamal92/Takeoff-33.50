@@ -4,9 +4,8 @@
 
 Specify a local, offline-capable application boundary in SozinComet for an
 agentic team service hosted by the ASP.NET Core `SparkySparky` project (called
-“SparkySarky” in the request). This is a design document only: no interfaces,
-runtime behavior, project references, endpoints, or tests are implemented by
-this change.
+“SparkySarky” in the request). The initial implementation of this design is
+now present; this document remains its design and behavioral contract.
 
 “API” here means a typed .NET service contract, not an HTTP API. The future
 SparkySparky application service will call the SozinComet contract. A public
@@ -50,8 +49,8 @@ flowchart LR
 
 ## Proposed contract and abstractions
 
-Names below are proposed design names, not existing code. Place public
-contracts and models in the existing `SozinComet.Services` and
+The core contracts and models below are implemented in the existing
+`SozinComet.Services` and
 `SozinComet.Models` namespaces, matching the current project organization,
 nullable-reference settings, .NET 8 target, and async `CancellationToken`
 conventions.
@@ -259,22 +258,16 @@ a second, divergent specification.
   and the local model are installed. Initial NuGet restore/model installation
   may require a separate online setup step.
 
-## Planned implementation locations
+## Implementation locations
 
-These are a future implementation outline; this documentation-only change does
-not create these files.
+The initial implementation is organized as follows:
 
 ```text
 server/SparkySparky/SozinComet/
   Models/
-    AgentTeamRequest.cs
-    AgentTeamResult.cs
-    AgentTeamOptions.cs
+    AgentTeamModels.cs
   Services/
     IAgenticTeamRuntime.cs
-    ILocalAgentExecutor.cs
-    IAgenticTeamPromptBuilder.cs
-    IAgenticTeamPolicy.cs
     AgenticTeamRuntime.cs
     AgenticTeamPromptBuilder.cs
     AgenticTeamPolicy.cs
@@ -288,20 +281,19 @@ server/SparkySparky/SparkySparky/
     AgenticTeamService.cs
   Program.cs
 server/SparkySparky/SozinComet.Tests/
-  AgenticTeamRuntimeTests.cs
   AgenticTeamPolicyTests.cs
+  AgenticTeamRuntimeTests.cs
   AgenticTeamOllamaIntegrationTests.cs
 server/SparkySparky/SparkySparky.Tests/
   AgenticTeamServiceTests.cs
   AgenticTeamServiceIntegrationTests.cs
 ```
 
-Register the host-facing service and stateless collaborators through
-`Program.cs`, following the existing service registration style. Decide
-lifetimes from the actual implementation: no per-request state may be stored
-on a singleton; any shared conversation state must be concurrency-safe and
-keyed by caller plus conversation. Add a `SozinComet` project reference to the
-host only when implementing this plan.
+`Program.cs` registers the SozinComet collaborators and runtime as singletons
+and `IAgenticTeamService` as scoped, following the host's existing DI style.
+The runtime is stateless; the singleton `OllamaAgentExecutor` keys bounded
+conversation history by caller, conversation, and role, and serializes turns
+within each key. The host and host-test projects reference SozinComet.
 
 ## Test plan and acceptance criteria
 
@@ -361,15 +353,19 @@ not merely inspect returned constants.
 ### Optional local Ollama integration test
 
 Use an opt-in test convention consistent with the existing
-`OLLAMA_RUN_INTEGRATION_TESTS` flag. Before making a request, assert that the
-configured endpoint is loopback; check `/api/tags` for the configured model;
-then run a harmless synthetic text-only task and verify a non-empty response,
-role attribution, and correlation. No real operational data, tools, live
+`OLLAMA_RUN_INTEGRATION_TESTS` flag. The test is reported as skipped unless
+explicitly enabled. Before making a request, assert that the configured
+endpoint is loopback; check `/api/tags` for the configured model; then run a
+harmless synthetic text-only task and verify a non-empty response, role
+attribution, and correlation. If enabled but Ollama/model is unavailable, the
+test fails with an actionable message. No real operational data, tools, live
 systems, remote endpoint, or model download is involved.
 
-### Commands after implementation
+### Validation commands
 
-Run the SozinComet unit tests and SparkySparky service/integration tests:
+Run the SozinComet tests and SparkySparky service/integration tests. Without
+the opt-in variable, the Ollama integration test is skipped and no Ollama
+request is made:
 
 ```powershell
 dotnet test server\SparkySparky\SozinComet.Tests\SozinComet.Tests.csproj
@@ -390,15 +386,9 @@ Acceptance requires all default tests to pass with no external service
 available, the opt-in test to use loopback only, and the host to depend only on
 the SozinComet contract rather than model-framework types.
 
-## Implementation sequence
+## Deliberate scope limits
 
-1. Agree on the request/result fields, fixed initial role sequence, output
-   limits, and error semantics.
-2. Add SozinComet models, policy, executor abstraction, prompt builder, and
-   runtime with deterministic unit tests.
-3. Add the Ollama adapter and explicitly opted-in local integration test.
-4. Add the SozinComet project reference, host DTOs, application service, and
-   offline service/DI integration tests in SparkySparky.
-5. Update the main architecture/development/project notes for the implemented
-   behavior and local configuration; keep this document as the design contract
-   or replace it with an implementation specification.
+The implementation adds no HTTP route, persistence, distributed execution,
+parallel agent calls, retries, or tool execution. The local model and model
+packages must be installed before offline use; the service never downloads a
+model or falls back to a hosted provider.

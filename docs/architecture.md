@@ -48,6 +48,11 @@ The API is organized around controllers, services, and MongoDB-backed entities:
 5. On service initialization, the API creates a 2dsphere index on each
    collection's `Geometry` field.
 
+The internal `AgenticTeamService` delegates text-only team runs to the
+`IAgenticTeamRuntime` contract in SozinComet. Its Ollama adapter is restricted
+to a local loopback endpoint. No HTTP controller or public route is currently
+registered for this service.
+
 The API uses ASP.NET Core's JSON defaults for HTTP payloads and the MongoDB
 driver for persistence. MongoDB collection data uses lowercase GeoJSON members
 `type` and `coordinates`; API JSON uses the ASP.NET Core configured

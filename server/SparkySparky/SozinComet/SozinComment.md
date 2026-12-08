@@ -16,6 +16,9 @@ Everything in the harness runs locally. The `OperatorAgentProvider` connects to 
 - **`IMissileOperatorSafetyPolicy` / `MissileOperatorSafetyPolicy`** — model-independent pre-check that rejects configured operational terms and selects only a supported simulation command.
 - **`IMissileOperatorPromptBuilder` / `MissileOperatorPromptBuilder`** — supplies synthetic telemetry and constrained response instructions to the model.
 - **Request/result models** — `MissileOperatorRequest`, `MissileOperatorResult`, `MissileTelemetrySnapshot`, and command/decision enums define the harness boundary.
+- **`IAgenticTeamRuntime` / `AgenticTeamRuntime`** — provider-neutral, sequential role orchestration for local text-only tasks. It returns correlated results and attributable role contributions; it has no tools or connection to the simulation harness.
+- **`ILocalAgentExecutor` / `OllamaAgentExecutor`** — local Ollama adapter restricted to HTTP(S) loopback endpoints. Per-role conversation history is in memory, bounded to 20 turns, and isolated by caller, conversation, and role.
+- **`IAgenticTeamService` / `AgenticTeamService`** — SparkySparky application boundary which maps host DTOs to the SozinComet runtime contract. No public HTTP route is registered.
 - **`IChunkVectorStore`** — a separate persistence abstraction for vector chunks, implemented in the `SozinComet.Storage.Sqlite` project. It is not currently wired into the missile operator harness.
 
 ## Local configuration
@@ -33,7 +36,9 @@ The selected model must already be installed in Ollama. For example, `ollama pul
 
 The xUnit project `SozinComet.Tests` includes deterministic unit tests for provider setup/input validation and harness behavior, including safe observe/reset/abort handling, rejection of prohibited instructions before model use, and plain-text fallback for invalid model JSON.
 
-Ollama integration tests are opt-in through `OLLAMA_RUN_INTEGRATION_TESTS=true`. They check the local Ollama API/model and exercise a real response from the configured model. These tests require Ollama and the model to be installed and running locally; ordinary unit tests do not require Ollama or network access.
+Agentic team unit tests use a fake local executor. The SparkySparky application-service integration test hosts the real dependency-injection graph and replaces the runtime with a deterministic fake. These tests require no Ollama, MongoDB, Docker, or network access.
+
+Ollama integration tests are opt-in through `OLLAMA_RUN_INTEGRATION_TESTS=true`. The agentic team integration test verifies a synthetic text-only task through all configured roles. It uses only an HTTP(S) loopback endpoint and a model already installed in Ollama; it never pulls a model or falls back to a hosted provider. Ordinary tests are offline.
 
 From the repository root, run the unit tests:
 
@@ -48,6 +53,23 @@ $env:OLLAMA_RUN_INTEGRATION_TESTS = 'true'
 $env:OLLAMA_ENDPOINT = 'http://localhost:11434'
 $env:OLLAMA_MODEL = 'qwen2.5:1.5b'
 dotnet test server\SparkySparky\SozinComet.Tests\SozinComet.Tests.csproj --filter FullyQualifiedName~MissileOperatorHarnessTests.OllamaIntegration
+```
+
+Run the agentic-team unit and host tests:
+
+```powershell
+dotnet test server\SparkySparky\SozinComet.Tests\SozinComet.Tests.csproj --filter FullyQualifiedName~AgenticTeam
+dotnet test server\SparkySparky\SparkySparky.Tests\SparkySparky.Tests.csproj --filter FullyQualifiedName~AgenticTeam
+```
+
+Run the opt-in local agentic-team integration test with Ollama and its model
+already installed:
+
+```powershell
+$env:OLLAMA_RUN_INTEGRATION_TESTS = 'true'
+$env:OLLAMA_ENDPOINT = 'http://localhost:11434'
+$env:OLLAMA_MODEL = 'qwen2.5:1.5b'
+dotnet test server\SparkySparky\SozinComet.Tests\SozinComet.Tests.csproj --filter FullyQualifiedName~AgenticTeamOllamaIntegrationTests
 ```
 
 ## Project dependencies
