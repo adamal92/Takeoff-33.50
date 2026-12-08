@@ -107,6 +107,8 @@ hierarchy separators:
 | `MongoDb:DatabaseName` / `MongoDb__DatabaseName` | `map-app` in base settings; `combustion` in `Local` settings | Database name. |
 | `MongoDb:PolygonsCollectionName` / `MongoDb__PolygonsCollectionName` | `polygons` | Polygon collection. |
 | `MongoDb:ObjectsCollectionName` / `MongoDb__ObjectsCollectionName` | `objects` | Point-object collection. |
+| `Needle:WorkerCount` / `Needle__WorkerCount` | `max(1, Environment.ProcessorCount)` | Concurrent telemetry processors. |
+| `Needle:BufferCapacity` / `Needle__BufferCapacity` | `256` | Bounded queue capacity for telemetry items and results. |
 
 The Compose file maps `MONGODB_CONNECTION_STRING` into the API's
 `MongoDb__ConnectionString` setting.
@@ -126,9 +128,29 @@ Run the backend test suite from the repository root:
 dotnet test server/SparkySparky/SparkySparky.sln
 ```
 
-Backend CRUD integration tests start a temporary MongoDB instance with
-Mongo2Go; they do not use the application's development database. The suite
-also covers geometry parsing and health-controller behavior.
+Server HTTP integration tests host the real API. The polygon/object tests use a
+temporary MongoDB instance with Mongo2Go; the Needle pipeline unit tests and
+telemetry API integration tests run locally without MongoDB or network access.
+
+The client-to-server integration test uses the real client API module and
+requires a running API connected to MongoDB. Run the full-stack test locally
+after starting the MongoDB and API services with Docker Compose:
+
+```sh
+docker compose up --build mongodb server
+```
+
+In another terminal, from `client/`, run:
+
+```sh
+$env:VITE_RUN_API_INTEGRATION_TESTS = 'true'
+$env:VITE_API_BASE_URL = 'http://localhost:5260'
+corepack pnpm exec vitest run src/services/api.integration.test.ts
+```
+
+The full-stack test creates uniquely named polygon and object records, verifies
+the API responses and subsequent list responses, then deletes the records.
+CI runs this test against a temporary MongoDB service.
 
 ## Project layout
 
