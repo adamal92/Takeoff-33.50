@@ -60,6 +60,18 @@ driver for persistence. MongoDB collection data uses lowercase GeoJSON members
 `type` and `coordinates`; API JSON uses the ASP.NET Core configured
 camel-casing.
 
+### Shared C# / F# service boundary
+
+`MetalAbs.SharedServices.ISayService` is the shared C# contract for the
+FireControl `Say` operation. The F# `FireControl.SayService` implements that
+contract by delegating to the `FireControl.Say` module. SozinComet's
+`IFireControlService` / `FireControlService` adapts the shared synchronous
+contract to a lazy LanguageExt `Eff<Unit>`; the F# call runs when the effect is
+run. This keeps F# implementation details behind a shared interface and avoids
+a direct module call from the SozinComet adapter. This demonstration operation
+only writes a greeting and has no connection to real-world control or
+actuation.
+
 ## Data flow
 
 - [SparkySparky MongoDB Flow](./planning/architecture%20designs/sparkysparky-mongodb-flow.md) — describes how the SparkySparky ASP.NET Core API accesses MongoDB.

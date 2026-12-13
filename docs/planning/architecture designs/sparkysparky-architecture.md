@@ -9,7 +9,8 @@ flowchart LR
     Badgermole["Badgermole<br/>Geo Atlas Engine"]
     MetalAbs["MetalAbs<br/>Shared Core Lib"]
     MetalLimb["MetalLimb<br/>Sensor Telemetry Mocking"]
-    SozinComet["SozinComet<br/>Agentic Operators Team"]
+    SozinComet["SozinComet<br/>Agentic Operators Team + C# / F# Adapter"]
+    FireControl["FireControl<br/>F# Say Implementation"]
     SQLiteStorage["SQLiteStorage<br/>RAG Local Storage"]
     TheThirdEye["TheThirdEye<br/>Multithreaded Streams Proccessing"]
     BlueFlame["BlueFlame<br/>Rockets Models Repository<br/>--planning (not implemented)--"]
@@ -23,10 +24,12 @@ flowchart LR
     API -->|"-- not implemented Service --"| Badgermole
     SozinComet -->|"Local Storage Service"| SQLiteStorage
     SozinComet -->|"BlueFlame Service"| BlueFlame
+    SozinComet -->|"FireControlService via ISayService"| FireControl
 
+    FireControl -->|"ISayService"| MetalAbs
     Badgermole --> MetalAbs
     MetalLimb --> MetalAbs
-    SozinComet --> MetalAbs
+    SozinComet -->|"Shared contract: ISayService"| MetalAbs
     SQLiteStorage --> MetalAbs
     TheThirdEye --> MetalAbs
 ```

@@ -8,6 +8,17 @@ The project explores an agentic assistant workflow in a controlled training scen
 
 Everything in the harness runs locally. The `OperatorAgentProvider` connects to Ollama, normally at `http://localhost:11434`, using the configured local model. The simulation state is held in process by `InMemoryMissileSimulation`; it is sample data and is not connected to the rest of the application’s sensors or services.
 
+## FireControl C# / F# boundary
+
+SozinComet's `IFireControlService` / `FireControlService` adapts the
+`MetalAbs.SharedServices.ISayService` contract to the C# caller. The shared
+interface is implemented in F# by `FireControl.SayService`, which delegates to
+the `FireControl.Say` module. `FireControlService.SayHello` returns a lazy
+LanguageExt `Eff<Unit>`; it validates the name when creating the effect and
+calls the shared service only when the effect is run. This example demonstrates
+interoperability between the C# and F# libraries; it only writes a greeting and
+is not connected to the simulation or to any real-world actuation.
+
 ## Agentic team product vision
 
 Provide SparkySparky with a stable in-process API for bounded text tasks that
@@ -44,6 +55,7 @@ verification plan.
 - **`ILocalAgentExecutor` / `OllamaAgentExecutor`** — local Ollama adapter restricted to HTTP(S) loopback endpoints. Per-role conversation history is in memory, bounded to 20 turns, and isolated by caller, conversation, and role.
 - **`IAgenticTeamService` / `AgenticTeamService`** — SparkySparky application boundary which maps host DTOs to the SozinComet runtime contract. No public HTTP route is registered.
 - **`IChunkVectorStore`** — a separate persistence abstraction for vector chunks, implemented in the `SozinComet.Storage.Sqlite` project. It is not currently wired into the missile operator harness.
+- **`IFireControlService` / `FireControlService`** — a LanguageExt `Eff<Unit>` adapter over the shared `MetalAbs.SharedServices.ISayService` contract, implemented by the F# `FireControl.SayService`.
 
 ## Local configuration
 
