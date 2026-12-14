@@ -22,6 +22,7 @@ This page is the central index for maintained documentation in Takeoff-33.50. Wh
 ## Product and domain specifications
 
 - [Blue Flame specification](planning/product%20vision/blue-flame.spec.md) — featured missile implementations and planned missile details.
+- [BlueFlame API specification](blue-flame-api.md) — the read-only C# catalog API and its DTO contract.
 - [Air Combat domain](planning/buisness%20domain/Air%20Combat.md) — air-combat domain hierarchy for aircraft and unmanned systems.
 - [Rockets catalog](planning/buisness%20domain/rockets.md) — IAI rocket and loitering-munition catalog with links to detailed specs.
 - [Gabriel missile spec](planning/buisness%20domain/missiles-spec-details/gabriel-spec.md) — Gabriel missile specification details.

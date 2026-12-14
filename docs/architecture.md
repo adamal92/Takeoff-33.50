@@ -36,6 +36,11 @@ controls or update API functions yet.
 ## Server
 
 - [SparkySparky Server Architecture](./planning/architecture%20designs/sparkysparky-architecture.md) — an overview of the solutions' design.
+- `BlueFlame` is a standalone .NET 8 class library. Its `IBlueFlameService` /
+  `BlueFlameService` API exposes a read-only catalog of the featured missile
+  names, as described in the [BlueFlame API specification](./blue-flame-api.md).
+  It does not expose operational or performance information and is not
+  currently wired into the ASP.NET Core API or SozinComet.
 
 The API is organized around controllers, services, and MongoDB-backed entities:
 
