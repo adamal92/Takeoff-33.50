@@ -20,7 +20,7 @@ public sealed record AgentTeamResult(
     string FinalResponse,
     IReadOnlyList<AgentContribution> Contributions);
 
-public sealed record AgentRole(string Id, string Instructions);
+public sealed record AgentRole(string Id, string Instructions, int Rank = 0);
 
 public sealed record AgentTeamOptions(
     IReadOnlyList<AgentRole> Roles,
@@ -34,13 +34,16 @@ public sealed record AgentTeamOptions(
         [
             new AgentRole(
                 "planner",
-                "Identify the main aspects of the supplied text task and make a concise plan."),
+                "Identify the main aspects of the supplied text task and make a concise plan.",
+                Rank: 2),
             new AgentRole(
                 "reviewer",
-                "Review the previous analysis for clarity and consistency using only the supplied text."),
+                "Review the previous analysis for clarity and consistency using only the supplied text.",
+                Rank: 1),
             new AgentRole(
                 "synthesizer",
-                "Provide a concise final response based only on the supplied task and prior team contributions.")
+                "Provide a concise final response based only on the supplied task and prior team contributions.",
+                Rank: 2)
         ]);
 }
 
@@ -51,6 +54,12 @@ public sealed record AgentTurnRequest(
     string RoleId,
     string Instructions,
     string Prompt,
-    int MaxResponseLength);
+    int MaxResponseLength,
+    IReadOnlyList<AgentToolFunction>? Tools = null);
 
 public sealed record AgentTurnResponse(string Text);
+
+public sealed record AgentToolFunction(
+    string Id,
+    string Description,
+    Func<string, CancellationToken, Task<string>> InvokeAsync);

@@ -12,10 +12,10 @@ SparkySparky application service calls the SozinComet contract. A public
 controller/route, persistence, distributed execution, and browser integration
 are out of scope until separately requested.
 
-The team is for local, non-operational text tasks. It has no tool execution,
-real-world actuation, live sensor/target access, or ability to execute commands.
-It must not widen or bypass the existing synthetic-only boundary of the
-SozinComet simulation harness.
+The team is for bounded, non-operational tasks. Tool execution is provided by
+a typed harness contract; the default configuration permits only internal
+collaboration tools and has no external connectors. No tool can widen or bypass
+the existing synthetic-only boundary of the SozinComet simulation harness.
 
 ## Product vision
 
@@ -42,8 +42,10 @@ complete.
    contribution is identified, and completion means all required roles ran.
 3. **Host/provider separation:** SparkySparky consumes a SozinComet contract
    and does not depend on Ollama or agent-framework types.
-4. **No side effects:** this service returns text only and has no tools,
-   command execution, live sensor access, or actuation.
+4. **Fail-closed tools:** tools must be explicitly granted to configured roles;
+   command execution and external side effects require verified human approval.
+   The default configuration grants only internal collaboration tools; no
+   external adapters or approval source is enabled by default.
 5. **Explicit failure:** cancellation, validation failures, empty output, and
    local-provider errors are not disguised as successful responses.
 
@@ -64,13 +66,20 @@ sequenceDiagram
     participant Policy as AgenticTeamPolicy
     participant Executor as OllamaAgentExecutor
     participant Model as Local Ollama
+    participant Tools as AgenticTeamToolHarness
 
     Caller->>Service: trusted caller ID + bounded request
     Service->>Runtime: AgentTeamRequest
     Runtime->>Policy: validate request and configured limits
     loop Fixed ordered roles
         Runtime->>Executor: role prompt + scoped conversation identity
-        Executor->>Model: local chat completion
+        Executor->>Model: local chat completion + granted functions
+        opt model requests an available tool
+            Model->>Executor: function request
+            Executor->>Tools: authorized, scoped tool call
+            Tools-->>Executor: bounded tool result
+            Executor->>Model: continue with tool result
+        end
         Model-->>Executor: plain-text response
         Executor-->>Runtime: role response
     end
@@ -81,9 +90,9 @@ sequenceDiagram
 The current role sequence is configured at startup (`planner`, `reviewer`,
 `synthesizer`). Each role receives its own trusted system instructions plus a
 JSON-encoded objective and prior contributions treated as untrusted text data.
-The final role's non-empty response is the result's final response. This is a
-sequential workflow; role parallelism, retries, tools, and persistence are not
-part of the initial product.
+The local executor exposes only granted, non-approval-required tools as model
+functions during a role turn. The final role's non-empty response is the
+result's final response. Role execution remains sequential.
 
 ### Interaction contract
 
@@ -99,6 +108,17 @@ part of the initial product.
 - The executor keeps role-specific history in memory, keyed by caller,
   conversation, and role, and trims it to the most recent 20 turns. The
   runtime itself retains no per-request state.
+- The tool harness exposes internal `team.message`, `team.delegate`, and
+  `team.alert` handlers.   collaboration state is in-memory, role-validated, and scoped by caller
+  and conversation; each category is bounded to 200 entries and the store
+  retains at most 1,000 conversations. `team.inbox` reads recent messages,
+  tasks, and alerts for that role. The default role grants expose only these
+  internal tools; delegation requires rank 2 or higher.
+- The local executor exposes only granted, non-approval-required tools as
+  model functions and limits each turn to four tool iterations. Tool errors
+  stop the turn and propagate; command execution and external effects are
+  available only through the host's approval-checked API, never as autonomous
+  model functions.
 - No HTTP controller is currently registered. Any later route requires a
   separate authentication, request/response, and status-code design; the
   existing host has no authentication layer.
@@ -111,6 +131,7 @@ plan and the follow-on work required before expanding the product boundary.
 | Phase | Deliverable | State / verification |
 | --- | --- | --- |
 | Core contract | Immutable request/result/role models, policy, prompt builder, sequential runtime, cancellation and output limits. | Implemented; covered by offline SozinComet unit tests. |
+| Tool harness | Typed tool registry, role grants/ranks, bounded JSON inputs/results, approval checks, and adapter contract. | Implemented; default grants are limited to internal collaboration and risky tools fail closed. |
 | Local inference | Ollama executor, environment-based endpoint/model selection, loopback-only validation, bounded role history. | Implemented; the opt-in integration test checks the local API/model and runs a synthetic task. |
 | Host integration | SparkySparky DTOs, `IAgenticTeamService`, mapping, DI registration, SozinComet project reference. | Implemented; `WebApplicationFactory<Program>` test replaces the runtime with a fake. |
 | Default verification | Deterministic unit and host tests, without a model or external service. | Implemented and run with the test commands below. |
@@ -123,9 +144,21 @@ plan and the follow-on work required before expanding the product boundary.
 - If the service becomes a long-running or multi-user host, add an explicit
   total conversation-count/expiry policy. The current executor limits turns
   per conversation but retains conversation entries in process memory.
-- Keep any future persistence, streaming, retries, parallel execution, and
-  tools behind separately reviewed contracts. Do not silently add them to the
-  current text-only runtime.
+- Keep persistence, streaming, retries, and parallel execution behind
+  separately reviewed contracts. `IAgenticTeamToolHarness` owns tool
+  registration and role authorization; external adapters must not be granted
+  to the runtime without an explicit review.
+- Register tool handlers only in a trusted harness. A handler for web research,
+  sandboxed commands, messaging, or other integrations must enforce its own
+  destination, resource, timeout, and data-boundary restrictions. Command
+  execution and external side effects additionally require an approval verifier
+  that checks an approval against the complete request; a non-empty approval
+  ID alone is not sufficient.
+- The default host registers internal collaboration handlers and a deny-all
+  approval verifier. External adapters for web research, sandboxed commands,
+  or direct messaging must be
+  explicitly registered and individually reviewed. The contract is
+  programmatic/in-process, not an unauthenticated HTTP endpoint.
 - The Ollama model must be installed locally before opt-in integration tests
   or inference can run; package restore/model installation are setup tasks,
   not runtime behavior.
@@ -138,11 +171,15 @@ flowchart LR
     AppService["SparkySparky.Services.AgenticTeamService"]
     Contract["SozinComet.Services.IAgenticTeamRuntime"]
     Runtime["SozinComet team runtime"]
+    ToolHarness["IAgenticTeamToolHarness"]
     Executor["Local agent executor"]
     Ollama["Ollama on loopback"]
+    ToolAdapters["Explicitly registered harness adapters"]
 
     Controller -. "out of scope" .-> AppService
     AppService --> Contract
+    AppService -. "trusted host use only" .-> ToolHarness
+    ToolHarness --> ToolAdapters
     Contract --> Runtime
     Runtime --> Executor
     Executor --> Ollama
@@ -222,6 +259,10 @@ isolates a distinct responsibility:
 | `IAgenticTeamPromptBuilder` / `AgenticTeamPromptBuilder` | Build role-scoped prompts from the fixed team policy and request; do not allow request text to override system policy. |
 | `IAgenticTeamPolicy` / `AgenticTeamPolicy` | Deterministic validation and local/non-operational constraints, independent of model output. |
 | `AgentRole` and `AgentTeamOptions` | Immutable role configuration and bounded limits, validated once at startup. |
+| `IAgenticTeamToolHarness` / `AgenticTeamToolHarness` | Programmatic tool catalog and dispatcher; enforces configured role grants/ranks, input/output limits, and verified approvals. Safe granted tools are passed to model function calling. |
+| `IAgentToolHandler` | Trusted, separately registered harness adapter for a specific tool; receives scoped caller/conversation context and JSON arguments. |
+| `IAgentToolApprovalVerifier` | Verifies approval for command execution or external side effects. The default implementation denies every request. |
+| `IAgentTeamCollaborationStore` / `InMemoryAgentTeamCollaborationStore` | Bounded, caller/conversation-scoped internal messages, delegated tasks, and severity-tagged alerts. |
 
 Prefer the simple sequential coordinator. Parallel role
 execution, retries, persistence, memory stores, and generalized plugin/tool
@@ -231,7 +272,10 @@ separate requirements.
 The role configuration should be application-owned and fixed at startup (for
 example, `Planner`, `Reviewer`, and `Synthesizer`), not supplied as arbitrary
 instructions by a request. Each role receives only the information needed for
-its turn. No role is granted tools or command execution.
+its turn. Default startup configuration grants only internal collaboration tools.
+Only explicitly granted, non-approval-required handlers are exposed as model
+functions to that role. Approval-required tools are callable only by a trusted
+host through the typed harness API with a verified approval.
 
 The internal collaborator shapes should stay narrow. For example:
 
@@ -300,10 +344,17 @@ For request \(r\), runtime result \(o\), configured ordered role sequence
 5. **Isolation:** histories are scoped by trusted caller/conversation identity;
    no prompt or conversation state crosses those identities.
 6. **Local-only:** inference is sent only to a configured loopback Ollama
-   endpoint. No cloud provider, remote fallback, model auto-download, or
-   outbound tool call is permitted.
-7. **Non-operational:** team output is text only. It cannot change simulation,
-   map, sensor, database, or external system state.
+   endpoint. No cloud provider, remote fallback, or model auto-download is
+   permitted. Any network-capable tool is a separately registered adapter and
+   is governed by its own configuration and grants.
+7. **Non-operational:** the team runtime cannot change simulation, map, sensor,
+   database, or external system state. Internal collaboration data is isolated
+   from those systems.
+8. **Tool authorization:** a tool call requires a registered handler, an
+   explicit role grant, and the configured minimum rank. Command execution and
+   external side effects require a successful approval-verifier result.
+9. **Bounded tool I/O:** malformed/oversized JSON arguments and empty/oversized
+   handler results fail explicitly; cancellation propagates to the handler.
 
 Request validation must reject null/blank correlation identifiers and
 objectives, and enforce documented size/role-count limits before model
@@ -500,7 +551,12 @@ the SozinComet contract rather than model-framework types.
 
 ## Deliberate scope limits
 
-The implementation adds no HTTP route, persistence, distributed execution,
-parallel agent calls, retries, or tool execution. The local model and model
-packages must be installed before offline use; the service never downloads a
-model or falls back to a hosted provider.
+The implementation adds no HTTP route, durable persistence, distributed
+execution, parallel agent calls, or retries. Internal collaboration is
+in-memory only. The local model and model packages must be installed before
+offline use; the service never downloads a model or falls back to a hosted
+provider. The host does not include network, command-sandbox, or external-messaging
+adapters; these must be separately implemented and registered with their own
+resource limits and safety policies. The generic handler contract supports
+web search/scraping and messaging connectors without putting provider SDKs in
+the team runtime.

@@ -7,17 +7,20 @@ public sealed class AgenticTeamRuntime : IAgenticTeamRuntime
     private readonly ILocalAgentExecutor executor;
     private readonly IAgenticTeamPromptBuilder promptBuilder;
     private readonly IAgenticTeamPolicy policy;
+    private readonly IAgenticTeamToolHarness toolHarness;
     private readonly AgentTeamOptions options;
 
     public AgenticTeamRuntime(
         ILocalAgentExecutor executor,
         IAgenticTeamPromptBuilder promptBuilder,
         IAgenticTeamPolicy policy,
+        IAgenticTeamToolHarness toolHarness,
         AgentTeamOptions options)
     {
         this.executor = executor ?? throw new ArgumentNullException(nameof(executor));
         this.promptBuilder = promptBuilder ?? throw new ArgumentNullException(nameof(promptBuilder));
         this.policy = policy ?? throw new ArgumentNullException(nameof(policy));
+        this.toolHarness = toolHarness ?? throw new ArgumentNullException(nameof(toolHarness));
         ArgumentNullException.ThrowIfNull(options);
         this.policy.ValidateOptions(options);
         this.options = options with { Roles = Array.AsReadOnly(options.Roles.ToArray()) };
@@ -42,7 +45,14 @@ public sealed class AgenticTeamRuntime : IAgenticTeamRuntime
                 role.Id,
                 role.Instructions,
                 prompt,
-                options.MaxRoleOutputLength);
+                options.MaxRoleOutputLength,
+                toolHarness.GetAvailableTools(
+                    new AgentToolContext(
+                        request.RequestId,
+                        request.CallerId,
+                        request.ConversationId,
+                        role.Id),
+                    role.Rank));
 
             var response = await executor.CompleteAsync(turnRequest, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
