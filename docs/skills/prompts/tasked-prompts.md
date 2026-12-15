@@ -13,4 +13,4 @@ Task specific implementation & dev SDLC instructions
 
 > i have a C# project created by visual studio. i want to include it as a part of an NX monorepo. right now they are 2 seperate git projects. should i use git submodules? how should i integrate the two? Eventually i want to wrap the whole monorepo also in a dev container
 
-> i want to include the Takoff-33.50 project as a part of the offline-monorepo NX monorepo. right now they are 2 seperate git projects. How should i do it? should i use git submodules? how should i integrate the two? Eventually i want to wrap the whole monorepo also in a dev container
+> i want to include the Takoff-33.50 project as a part of the offgrid-ops-monorepo NX monorepo. right now they are 2 seperate git projects. How should i do it? should i use git submodules? how should i integrate the two? Eventually i want to wrap the whole monorepo also in a dev container
