@@ -63,6 +63,10 @@ public sealed class AgenticTeamPolicy : IAgenticTeamPolicy
 
             ArgumentException.ThrowIfNullOrWhiteSpace(role.Id);
             ArgumentException.ThrowIfNullOrWhiteSpace(role.Instructions);
+            if (role.Rank < 0)
+            {
+                throw new ArgumentException("A role rank cannot be negative.", nameof(options));
+            }
 
             if (role.Id.Length > 100)
             {

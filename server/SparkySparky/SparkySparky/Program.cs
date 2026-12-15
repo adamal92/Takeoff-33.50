@@ -47,6 +47,14 @@ builder.Services.AddSingleton<IAgenticTeamPolicy, AgenticTeamPolicy>();
 builder.Services.AddSingleton<IAgenticTeamPromptBuilder, AgenticTeamPromptBuilder>();
 builder.Services.AddSingleton<ILocalAgentExecutor, OllamaAgentExecutor>();
 builder.Services.AddSingleton<IAgenticTeamRuntime, AgenticTeamRuntime>();
+builder.Services.AddSingleton(AgentToolHarnessOptions.CreateDefault());
+builder.Services.AddSingleton<IAgentToolApprovalVerifier, DenyAgentToolApprovalVerifier>();
+builder.Services.AddSingleton<IAgentTeamCollaborationStore, InMemoryAgentTeamCollaborationStore>();
+builder.Services.AddSingleton<IAgentToolHandler, AgentTeamMessageToolHandler>();
+builder.Services.AddSingleton<IAgentToolHandler, AgentTeamDelegationToolHandler>();
+builder.Services.AddSingleton<IAgentToolHandler, AgentTeamAlertToolHandler>();
+builder.Services.AddSingleton<IAgentToolHandler, AgentTeamInboxToolHandler>();
+builder.Services.AddSingleton<IAgenticTeamToolHarness, AgenticTeamToolHarness>();
 builder.Services.AddScoped<IAgenticTeamService, AgenticTeamService>();
 
 builder.Services.AddEndpointsApiExplorer();

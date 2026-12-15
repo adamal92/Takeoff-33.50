@@ -26,5 +26,10 @@ namespace SparkySparky.Tests
 
         public void SensorIsAlive()
         { }
+
+        public bool IsSensorAlive()
+        {
+            return true;
+        }
     }
 }

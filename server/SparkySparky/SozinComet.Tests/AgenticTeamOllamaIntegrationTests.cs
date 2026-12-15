@@ -46,6 +46,10 @@ public sealed class AgenticTeamOllamaIntegrationTests
             executor,
             new AgenticTeamPromptBuilder(),
             new AgenticTeamPolicy(options),
+            new AgenticTeamToolHarness(
+                AgentToolHarnessOptions.Disabled,
+                [],
+                new DenyAgentToolApprovalVerifier()),
             options);
         var request = new AgentTeamRequest(
             $"integration-{Guid.NewGuid():N}",
