@@ -151,10 +151,50 @@ public sealed class AgenticTeamRuntimeTests
             turn.CallerId == "caller-2" && turn.ConversationId == "conversation-2");
     }
 
+    [Fact]
+    public async Task RunAsync_ProvidesOnlyGrantedRoleToolsAndBindsTheirConversationScope()
+    {
+        var options = CreateOptions(
+            new AgentRole("planner", "Plan.", Rank: 1),
+            new AgentRole("reviewer", "Review."));
+        var store = new InMemoryAgentTeamCollaborationStore(options);
+        var toolHarness = new AgenticTeamToolHarness(
+            new AgentToolHarnessOptions(
+                [new AgentToolRoleAccess("planner", 1, ["team.message"])]),
+            [new AgentTeamMessageToolHandler(store)],
+            new DenyAgentToolApprovalVerifier());
+        var executor = new StubLocalAgentExecutor(["plan", "done"]);
+        var runtime = CreateRuntime(options, executor, toolHarness);
+        var request = CreateRequest();
+
+        await runtime.RunAsync(request);
+
+        var tool = Assert.Single(executor.Requests[0].Tools!);
+        Assert.Equal("team.message", tool.Id);
+        await tool.InvokeAsync(
+            """{"recipientRoleId":"reviewer","message":"Please review."}""",
+            CancellationToken.None);
+
+        var message = Assert.Single(store.GetMessages(
+            request.CallerId,
+            request.ConversationId,
+            "reviewer"));
+        Assert.Equal("planner", message.FromRoleId);
+    }
+
     private static AgenticTeamRuntime CreateRuntime(
         AgentTeamOptions options,
-        ILocalAgentExecutor executor)
-        => new(executor, new AgenticTeamPromptBuilder(), new AgenticTeamPolicy(options), options);
+        ILocalAgentExecutor executor,
+        IAgenticTeamToolHarness? toolHarness = null)
+        => new(
+            executor,
+            new AgenticTeamPromptBuilder(),
+            new AgenticTeamPolicy(options),
+            toolHarness ?? new AgenticTeamToolHarness(
+                    AgentToolHarnessOptions.Disabled,
+                    [],
+                    new DenyAgentToolApprovalVerifier()),
+            options);
 
     private static AgentTeamOptions CreateOptions(params AgentRole[] roles)
         => new(

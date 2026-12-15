@@ -8,8 +8,10 @@ namespace SozinComet.Services;
 public sealed class OllamaAgentExecutor : ILocalAgentExecutor, IDisposable
 {
     private const int DefaultMaximumConversationTurns = 20;
+    private const int MaximumToolIterationsPerTurn = 4;
 
     private readonly IChatClient chatClient;
+    private readonly IChatClient toolCallingChatClient;
     private readonly IDisposable disposableClient;
     private readonly int maximumConversationTurns;
     private readonly ConcurrentDictionary<ConversationKey, ConversationHistory> conversations = new();
@@ -35,7 +37,16 @@ public sealed class OllamaAgentExecutor : ILocalAgentExecutor, IDisposable
 
         var client = new OllamaApiClient(endpoint, model);
         chatClient = client;
-        disposableClient = client;
+        toolCallingChatClient = chatClient
+            .AsBuilder()
+            .UseFunctionInvocation(configure: functionInvoker =>
+            {
+                functionInvoker.MaximumIterationsPerRequest = MaximumToolIterationsPerTurn;
+                functionInvoker.MaximumConsecutiveErrorsPerRequest = 0;
+                functionInvoker.AllowConcurrentInvocation = false;
+            })
+            .Build();
+        disposableClient = toolCallingChatClient as IDisposable ?? client;
         this.maximumConversationTurns = maximumConversationTurns;
     }
 
@@ -75,8 +86,18 @@ public sealed class OllamaAgentExecutor : ILocalAgentExecutor, IDisposable
             history.Messages.CopyTo(messages, 0);
             messages[^1] = userMessage;
 
-            var response = await chatClient.GetResponseAsync(
+            var tools = request.Tools?
+                .Select(tool => Microsoft.Extensions.AI.AIFunctionFactory.Create(
+                    (string argumentsJson, CancellationToken token) =>
+                        tool.InvokeAsync(argumentsJson, token),
+                    tool.Id,
+                    tool.Description))
+                .Cast<AITool>()
+                .ToArray();
+
+            var response = await toolCallingChatClient.GetResponseAsync(
                 messages,
+                tools is { Length: > 0 } ? new ChatOptions { Tools = tools } : null,
                 cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
