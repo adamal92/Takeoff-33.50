@@ -22,6 +22,7 @@ public sealed record AgentTeamResult(
 
 public sealed record AgentRole(string Id, string Instructions, int Rank = 0);
 
+// https://share.google/aimode/VHODysrlfxg2llxGV
 
 // OR-9	Sergeant Major of the Army / Command Sergeant Major / Sergeant Major (E-9)	רב-סמל מתקדם (Rav Samal Mitkadem)	Sergeant Major
 // OR-8	First Sergeant / Master Sergeant (E-8)	רב-סמל ראשון (Rav Samal Rishon)	Master Sergeant
